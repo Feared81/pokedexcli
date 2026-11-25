@@ -2,29 +2,43 @@ package main
 
 import (
 	"testing"
-
-	"github.com/google/go-cmp/cmp"
 )
 
-func TestSplit(t *testing.T) {
-	tests := map[string]struct {
-		input string
-		sep   string
-		want  []string
+func TestCleanInput(t *testing.T) {
+	cases := []struct {
+		name     string
+		input    string
+		expected []string
 	}{
-		"simple":       {input: "a/b/c", sep: "/", want: []string{"a", "b", "c"}},
-		"wrong sep":    {input: "a/b/c", sep: ",", want: []string{"a/b/c"}},
-		"no sep":       {input: "abc", sep: "/", want: []string{"abc"}},
-		"trailing sep": {input: "a/b/c/", sep: "/", want: []string{"a", "b", "c"}},
+		{
+			name:     "leading, trailing, and repeated spaces",
+			input:    "  hello  world  ",
+			expected: []string{"hello", "world"},
+		},
+		{
+			name:     "spaces only",
+			input:    "   ",
+			expected: []string{},
+		},
+		{
+			name:     "one word",
+			input:    "hello",
+			expected: []string{"hello"},
+		},
 	}
 
-	for name, tc := range tests {
-		t.Run(name, func(t *testing.T) {
-			got := Split(tc.input, tc.sep)
-			diff := cmp.Diff(tc.want, got)
-			if diff != "" {
-				t.Fatalf("%s", diff)
+	for _, c := range cases {
+		actual := cleanInput(c.input)
+
+		if len(actual) != len(c.expected) {
+			t.Errorf("%s: got %d words, want %d", c.name, len(actual), len(c.expected))
+			continue
+		}
+
+		for i, expectedWord := range c.expected {
+			if actual[i] != expectedWord {
+				t.Errorf("%s: word %d is %q, want %q", c.name, i, actual[i], expectedWord)
 			}
-		})
+		}
 	}
 }
