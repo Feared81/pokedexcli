@@ -5,12 +5,21 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"github.com/Feared81/pokedexcli/internal/pokeapi"
 )
+
+type config struct {
+	commands             map[string]cliCommand
+	pokeapiClient        pokeapi.Client
+	nextLocationsURL     *string
+	previousLocationsURL *string
+}
 
 type cliCommand struct {
 	name        string
 	description string
-	callback    func() error
+	callback    func(*config) error
 }
 
 func getCommands() map[string]cliCommand {
@@ -19,6 +28,16 @@ func getCommands() map[string]cliCommand {
 			name:        "help",
 			description: "Display a help message",
 			callback:    commandHelp,
+		},
+		"map": {
+			name:        "map",
+			description: "Get the next page of locations",
+			callback:    commandMapf,
+		},
+		"mapb": {
+			name:        "mapb",
+			description: "Get the previous page of locations",
+			callback:    commandMapb,
 		},
 		"exit": {
 			name:        "exit",
@@ -34,7 +53,7 @@ func cleanInput(text string) []string {
 	return words
 }
 
-func startRepl() {
+func startRepl(cfg *config) {
 	scanner := bufio.NewScanner(os.Stdin)
 
 	for {
@@ -52,9 +71,9 @@ func startRepl() {
 
 		commandName := words[0]
 
-		cmd, ok := getCommands()[commandName]
+		cmd, ok := cfg.commands[commandName]
 		if ok {
-			if err := cmd.callback(); err != nil {
+			if err := cmd.callback(cfg); err != nil {
 				fmt.Fprintln(os.Stderr, "command error:", err)
 			}
 			continue

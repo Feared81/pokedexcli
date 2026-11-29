@@ -2,10 +2,10 @@ package main
 
 import "fmt"
 
-func commandHelp() error {
+func commandHelp(cfg *config) error {
 	fmt.Println("\nWelcome to the Pokedex!")
 	fmt.Println("Usage:\n")
-	for _, cmt := range getCommands() {
+	for _, cmt := range cfg.commands {
 		fmt.Printf("%s: %s\n", cmt.name, cmt.description)
 	}
 	fmt.Println()
