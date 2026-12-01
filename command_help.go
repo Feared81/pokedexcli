@@ -4,7 +4,8 @@ import "fmt"
 
 func commandHelp(cfg *config) error {
 	fmt.Println("\nWelcome to the Pokedex!")
-	fmt.Println("Usage:\n")
+	fmt.Println("Usage:")
+	fmt.Println()
 	for _, cmt := range cfg.commands {
 		fmt.Printf("%s: %s\n", cmt.name, cmt.description)
 	}
