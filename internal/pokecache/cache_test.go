@@ -3,10 +3,11 @@ package pokecache
 import (
 	"bytes"
 	"testing"
+	"time"
 )
 
 func TestCacheAddGet(t *testing.T) {
-	cache := NewCache()
+	cache := NewCache(time.Minute)
 
 	cache.Add("first", []byte("hello"))
 	cache.Add("second", []byte("world"))
@@ -30,7 +31,7 @@ func TestCacheAddGet(t *testing.T) {
 }
 
 func TestCacheMissingKey(t *testing.T) {
-	cache := NewCache()
+	cache := NewCache(time.Minute)
 	cache.Add("existing", []byte("hello"))
 
 	got, ok := cache.Get("missing")
@@ -45,7 +46,7 @@ func TestCacheMissingKey(t *testing.T) {
 }
 
 func TestCacheReplace(t *testing.T) {
-	cache := NewCache()
+	cache := NewCache(time.Minute)
 
 	cache.Add("first", []byte("original"))
 	cache.Add("second", []byte("unchanged"))
@@ -67,4 +68,42 @@ func TestCacheReplace(t *testing.T) {
 			t.Errorf("key %q: got %q, want %q", key, got, want)
 		}
 	}
+}
+
+func TestCacheReapKeepsFreshEntry(t *testing.T) {
+	interval := time.Minute
+	cache := NewCache(interval)
+	want := []byte("hello")
+
+	cache.Add("first", want)
+	cache.reap(time.Now(), interval)
+
+	got, ok := cache.Get("first")
+	if !ok {
+		t.Fatal("fresh entry was removed")
+	}
+
+	if !bytes.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestCacheEventuallyRemovesOldEntry(t *testing.T) {
+	cache := NewCache(20 * time.Millisecond)
+	cache.Add("first", []byte("hello"))
+
+	deadline := time.Now().Add(2 * time.Second)
+
+	for time.Now().Before(deadline) {
+		got, ok := cache.Get("first")
+		if !ok {
+			if got != nil {
+				t.Errorf("missing entry returned %q, want nil", got)
+			}
+			return
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+
+	t.Fatal("old entry was not removed before the deadline")
 }

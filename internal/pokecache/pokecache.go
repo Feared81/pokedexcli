@@ -1,23 +1,66 @@
 package pokecache
 
-type Cache struct {
-	cache map[string][]byte
+import (
+	"sync"
+	"time"
+)
+
+type cacheEntry struct {
+	createdAt time.Time
+	val       []byte
 }
 
-func NewCache() Cache {
-	return Cache{
-		cache: make(map[string][]byte),
+type Cache struct {
+	mu    *sync.Mutex
+	cache map[string]cacheEntry
+}
+
+func NewCache(interval time.Duration) Cache {
+	c := Cache{
+		cache: make(map[string]cacheEntry),
+		mu:    &sync.Mutex{},
 	}
+	go c.reapLoop(interval)
+
+	return c
 }
 
 func (c *Cache) Add(key string, value []byte) {
-	c.cache[key] = value
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	c.cache[key] = cacheEntry{
+		createdAt: time.Now().UTC(),
+		val:       value,
+	}
 }
 
 func (c *Cache) Get(key string) ([]byte, bool) {
-	val, ok := c.cache[key]
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	entry, ok := c.cache[key]
 	if !ok {
-		return nil, ok
+		return nil, false
 	}
-	return val, ok
+	return entry.val, true
+}
+
+func (c *Cache) reapLoop(interval time.Duration) {
+	ticker := time.NewTicker(interval)
+
+	for range ticker.C {
+		c.reap(time.Now().UTC(), interval)
+	}
+}
+
+func (c *Cache) reap(now time.Time, interval time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	for key, entry := range c.cache {
+		if entry.createdAt.Before(now.Add(-interval)) {
+			delete(c.cache, key)
+		}
+	}
 }
