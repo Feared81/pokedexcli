@@ -10,8 +10,8 @@ import (
 )
 
 type config struct {
-	commands             map[string]cliCommand
 	pokeapiClient        pokeapi.Client
+	caughtPokemon        map[string]pokeapi.Pokemon
 	nextLocationsURL     *string
 	previousLocationsURL *string
 }
@@ -40,9 +40,24 @@ func getCommands() map[string]cliCommand {
 			callback:    commandMapb,
 		},
 		"explore": {
-			name:        "explore",
-			description: "Get pokemon in a given location",
+			name:        "explore <location_name>",
+			description: "Explore a location",
 			callback:    commandExplore,
+		},
+		"catch": {
+			name:        "catch <pokemon_name>",
+			description: "Attempt to catch a given pokemon",
+			callback:    commandCatch,
+		},
+		"pokedex": {
+			name:        "pokedex",
+			description: "See all the pokemon you've caught",
+			callback:    commandPokedex,
+		},
+		"inspect": {
+			name:        "inspect <pokemon_name>",
+			description: "View details about a caught Pokemon",
+			callback:    commandInspect,
 		},
 		"exit": {
 			name:        "exit",
@@ -80,7 +95,7 @@ func startRepl(cfg *config) {
 			args = words[1:]
 		}
 
-		cmd, ok := cfg.commands[commandName]
+		cmd, ok := getCommands()[commandName]
 		if ok {
 			if err := cmd.callback(cfg, args...); err != nil {
 				fmt.Fprintln(os.Stderr, "command error:", err)
