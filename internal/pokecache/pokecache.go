@@ -15,8 +15,8 @@ type Cache struct {
 	cache map[string]cacheEntry
 }
 
-func NewCache(interval time.Duration) *Cache {
-	c := &Cache{
+func NewCache(interval time.Duration) Cache {
+	c := Cache{
 		cache: make(map[string]cacheEntry),
 		mu:    &sync.Mutex{},
 	}

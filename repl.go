@@ -19,7 +19,7 @@ type config struct {
 type cliCommand struct {
 	name        string
 	description string
-	callback    func(*config) error
+	callback    func(*config, ...string) error
 }
 
 func getCommands() map[string]cliCommand {
@@ -38,6 +38,11 @@ func getCommands() map[string]cliCommand {
 			name:        "mapb",
 			description: "Get the previous page of locations",
 			callback:    commandMapb,
+		},
+		"explore": {
+			name:        "explore",
+			description: "Get pokemon in a given location",
+			callback:    commandExplore,
 		},
 		"exit": {
 			name:        "exit",
@@ -70,10 +75,14 @@ func startRepl(cfg *config) {
 		}
 
 		commandName := words[0]
+		args := []string{}
+		if len(words) > 1 {
+			args = words[1:]
+		}
 
 		cmd, ok := cfg.commands[commandName]
 		if ok {
-			if err := cmd.callback(cfg); err != nil {
+			if err := cmd.callback(cfg, args...); err != nil {
 				fmt.Fprintln(os.Stderr, "command error:", err)
 			}
 			continue
